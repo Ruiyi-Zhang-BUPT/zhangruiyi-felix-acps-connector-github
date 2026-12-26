@@ -1,0 +1,67 @@
+# TDD red slice — review finding: a huge digit-string limit escaped ConnectorInputError as bare ValueError
+# date(UTC): 2026-12-26T08:01:48Z
+
+................F.........................                               [100%]
+=================================== FAILURES ===================================
+_______ test_search_repositories_invalid_payloads_are_rejected[payload8] _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a9e78c0>
+http_server = <function http_server.<locals>.start at 0x10aa1b100>
+payload = {'query': 'sqlite', 'limit': '9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999...999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {},
+            {"query": ""},
+            {"query": "   "},
+            {"query": 5},
+            {"query": "x" * 257},
+            {"query": "sqlite", "limit": 0},
+            {"query": "sqlite", "limit": 51},
+            {"query": "sqlite", "limit": True},
+            {"query": "sqlite", "limit": "9" * 5000},
+            {"query": "sqlite", "extra": 1},
+            "not a dict",
+            None,
+        ],
+    )
+    def test_search_repositories_invalid_payloads_are_rejected(monkeypatch, http_server, payload):
+        server = http_server(lambda n, r: (200, {"total_count": 0, "items": []}))
+        _configure(monkeypatch, server)
+    
+        with pytest.raises(ConnectorInputError):
+>           CONNECTOR.invoke(SEARCH, payload)
+
+tests/test_github_connector.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/acps_connector_github.py:343: in invoke
+    return _search_repositories(payload)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/acps_connector_github.py:261: in _search_repositories
+    limit = _limit(body, "limit", default=10, minimum=1, maximum=50)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payload = {'query': 'sqlite', 'limit': '9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999...999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999'}
+name = 'limit', default = 10, minimum = 1, maximum = 50
+
+    def _limit(
+        payload: dict[str, Any], name: str, *, default: int, minimum: int, maximum: int
+    ) -> int:
+        raw = payload.get(name)
+        if raw is None:
+            return default
+        if isinstance(raw, bool):
+            value: Any = None
+        elif isinstance(raw, int):
+            value = raw
+        elif isinstance(raw, str) and raw.isdigit():
+>           value = int(raw)
+                    ^^^^^^^^
+E           ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() to increase the limit
+
+src/acps_connector_github.py:164: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_github_connector.py::test_search_repositories_invalid_payloads_are_rejected[payload8]
+1 failed, 41 passed in 2.08s

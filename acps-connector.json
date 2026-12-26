@@ -1,0 +1,95 @@
+{
+  "schema": "acps-r-connector/v0.2",
+  "api_version": "acps-r-connector-api/v0.2",
+  "connector_id": "deerflow.github",
+  "version": "0.1.0",
+  "entrypoint": "acps_connector_github:CONNECTOR",
+  "provider_aic": "1.2.156.3088.1.1.34C2.478BDF.3GF546.0JU4",
+  "capabilities": [
+    {
+      "id": "deerflow.github.search_repositories",
+      "title": "GitHub 仓库搜索",
+      "description": "通过 GitHub REST 搜索仓库，返回 total_count 与仓库摘要（id/full_name/html_url/description/stargazers_count/language/archived/updated_at）。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "GitHub 仓库搜索语法（q 参数）"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "description": "最多返回的仓库摘要条数（1-50），默认 10"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "allowed_purposes": [
+        "code.research",
+        "dependency.review"
+      ],
+      "max_data_class": "public",
+      "allow_raw_sensitive": false,
+      "retention_days": 30
+    },
+    {
+      "id": "deerflow.github.list_issues",
+      "title": "GitHub 仓库 Issue 列表",
+      "description": "列出指定 GitHub 仓库的 issue（不含 pull request），可按 state 过滤并限制条数，返回摘要字段。",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "仓库 owner（用户或组织）"
+          },
+          "repo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "仓库名"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "all"
+            ],
+            "default": "open",
+            "description": "issue 状态过滤，默认 open"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "最多返回条数（1-100），默认 20"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ],
+        "additionalProperties": false
+      },
+      "allowed_purposes": [
+        "issue.triage",
+        "release.tracking"
+      ],
+      "max_data_class": "internal",
+      "allow_raw_sensitive": false,
+      "retention_days": 30
+    }
+  ]
+}
